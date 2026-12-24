@@ -344,9 +344,27 @@ setGymProfile({
   </div>
 
   <div className="rounded-2xl bg-gray-50 p-5 sm:min-w-56 sm:text-right">
-    <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
-      Official Receipt
-    </p>
+    <p
+  className={`text-xs font-bold uppercase tracking-[0.2em] ${
+    payment.payment_status === "paid"
+      ? "text-blue-600"
+      : payment.payment_status === "pending"
+      ? "text-yellow-600"
+      : payment.payment_status === "failed"
+      ? "text-red-600"
+      : "text-purple-600"
+  }`}
+>
+  {payment.payment_status === "paid"
+    ? "Official Receipt"
+    : payment.payment_status === "pending"
+    ? "Payment Pending"
+    : payment.payment_status === "failed"
+    ? "Payment Failed"
+    : payment.payment_status === "refunded"
+    ? "Refund Record"
+    : "Payment Record"}
+</p>
 
     <h2 className="mt-2 text-3xl font-black tracking-wider text-gray-900">
       RECEIPT

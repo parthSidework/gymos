@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAnalyticsEntitlements } from "@/lib/saas/use-analytics-entitlements";
 import {
   ArrowLeft,
   Activity,
@@ -24,6 +25,11 @@ type AttendanceRecord = {
 
 export default function AttendanceAnalyticsPage() {
   const router = useRouter();
+  const {
+  analytics: analyticsAccess,
+  loading: entitlementsLoading,
+  error: entitlementsError,
+} = useAnalyticsEntitlements();
 
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,9 +99,17 @@ export default function AttendanceAnalyticsPage() {
     }
   }, [router]);
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+ useEffect(() => {
+  if (entitlementsLoading) return;
+
+  if (entitlementsError) {
+    setError(entitlementsError);
+    setLoading(false);
+    return;
+  }
+
+  fetchAnalytics();
+}, [fetchAnalytics, entitlementsLoading, entitlementsError]);
 
   function getDateKey(date: Date) {
     const year = date.getFullYear();
@@ -250,6 +264,9 @@ const dailyBreakdown = dailyCounts
             Refresh
           </button>
         </div>
+
+      {analyticsAccess.advanced && (
+  <>
         {/* Date Range Selector */}
 <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#111722] p-4">
   <div>
@@ -328,7 +345,11 @@ const dailyBreakdown = dailyCounts
                 color="text-purple-400"
               />
             </div>
+            </>
+)}
 
+{analyticsAccess.advanced && (
+  <>
             {/* Weekly Chart */}
             <section className="mb-7 rounded-2xl border border-white/10 bg-[#111722] p-5 md:p-6">
               <div className="mb-7">
@@ -374,6 +395,8 @@ const dailyBreakdown = dailyCounts
                 Daily check-ins
               </div>
             </section>
+             </>
+)}
 
             {/* Monthly Summary */}
             <div className="mb-7 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -416,7 +439,20 @@ const dailyBreakdown = dailyCounts
                 </p>
               </div>
             </div>
+            {!analyticsAccess.advanced && (
+  <div className="rounded-2xl border border-cyan-500/20 bg-[#111722] p-5">
+    <h3 className="text-lg font-semibold text-white">
+      Unlock Advanced Attendance Analytics
+    </h3>
+    <p className="mt-2 text-sm text-gray-400">
+      Upgrade to Professional to access attendance trends, peak
+      attendance insights and detailed daily breakdowns.
+    </p>
+  </div>
+)}
 
+{analyticsAccess.advanced && (
+  <>
             {/* Peak Day */}
             <section className="mb-7 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-5">
               <div className="flex items-center gap-3">
@@ -435,7 +471,11 @@ const dailyBreakdown = dailyCounts
                 </div>
               </div>
             </section>
+            </>
+)}
 
+{analyticsAccess.advanced && (
+  <>
             {/* Daily Breakdown */}
             <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111722]">
 
@@ -485,6 +525,8 @@ const dailyBreakdown = dailyCounts
                 </table>
               </div>
             </section>
+            </>
+)}
           </>
         )}
       </div>

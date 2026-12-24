@@ -37,6 +37,49 @@ type Member = {
   archived_at: string | null;
 };
 
+function getLocalDateString(): string {
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function getCalendarDayDifference(
+  fromDate: string,
+  toDate: string
+): number {
+  const [fromYear, fromMonth, fromDay] = fromDate.split("-").map(Number);
+  const [toYear, toMonth, toDay] = toDate.split("-").map(Number);
+
+  const from = Date.UTC(fromYear, fromMonth - 1, fromDay);
+  const to = Date.UTC(toYear, toMonth - 1, toDay);
+
+  return Math.round((to - from) / 86400000);
+}
+
+function getEffectiveMemberStatus(member: Member): string {
+  if (member.status === "frozen" || member.status === "inactive") {
+    return member.status;
+  }
+
+  if (member.status === "expired") {
+    return "expired";
+  }
+
+  if (
+    member.status === "active" &&
+    member.membership_end &&
+    member.membership_end < getLocalDateString()
+  ) {
+    return "expired";
+  }
+
+  return member.status;
+}
+
 export default function MembersPage() {
   const router = useRouter();
   const [qrMember, setQrMember] = useState<Member | null>(null);
@@ -468,8 +511,10 @@ setQrExpiresAt(tokenData.expires_at);
       member.email?.toLowerCase().includes(searchTerm) ||
       member.phone?.includes(searchTerm);
 
+    const effectiveStatus = getEffectiveMemberStatus(member);
+
     const matchesStatus =
-      statusFilter === "all" || member.status === statusFilter;
+    statusFilter === "all" || effectiveStatus === statusFilter;
 
     const matchesPlan =
       planFilter === "all" ||
@@ -477,26 +522,19 @@ setQrExpiresAt(tokenData.expires_at);
 
     let matchesExpiry = true;
 
-    if (expiryFilter) {
-      if (!member.membership_end) {
-        matchesExpiry = false;
-      } else {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+if (expiryFilter) {
+  if (!member.membership_end) {
+    matchesExpiry = false;
+  } else {
+    const daysRemaining = getCalendarDayDifference(
+      getLocalDateString(),
+      member.membership_end
+    );
 
-        const expiryDate = new Date(
-          `${member.membership_end}T00:00:00`
-        );
-
-        const daysRemaining = Math.ceil(
-          (expiryDate.getTime() - today.getTime()) /
-            (1000 * 60 * 60 * 24)
-        );
-
-        matchesExpiry =
-          daysRemaining >= 0 && daysRemaining <= 7;
-      }
-    }
+    matchesExpiry =
+      daysRemaining >= 0 && daysRemaining <= 7;
+  }
+}
 
     return (
       matchesSearch &&
@@ -528,12 +566,12 @@ setQrExpiresAt(tokenData.expires_at);
   });
 
   const activeMembers = members.filter(
-    (member) => member.status === "active"
-  ).length;
+  (member) => getEffectiveMemberStatus(member) === "active"
+).length;
 
-  const expiredMembers = members.filter(
-    (member) => member.status === "expired"
-  ).length;
+const expiredMembers = members.filter(
+  (member) => getEffectiveMemberStatus(member) === "expired"
+).length;
 
   return (
   <main className="min-h-screen bg-[#080b12] p-5 text-white md:p-8">
@@ -800,14 +838,14 @@ setQrExpiresAt(tokenData.expires_at);
                       <td className="px-5 py-4">
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-medium ${
-                            member.status === "active"
+                            getEffectiveMemberStatus(member) === "active"
                               ? "bg-green-500/10 text-green-400"
-                              : member.status === "expired"
+                              : getEffectiveMemberStatus(member) === "expired"
                               ? "bg-red-500/10 text-red-400"
                               : "bg-gray-500/10 text-gray-400"
                           }`}
                         >
-                          {member.status}
+                          {getEffectiveMemberStatus(member)}
                         </span>
                       </td>
 

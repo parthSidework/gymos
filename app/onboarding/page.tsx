@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Dumbbell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -11,14 +11,52 @@ export default function OnboardingPage() {
   const [gymName, setGymName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(true);
 
-  async function createGym(e: React.FormEvent) {
+    useEffect(() => {
+    async function checkExistingGym() {
+      const supabase = createClient();
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      const { data: gymUser, error: gymError } = await supabase
+        .from("gym_users")
+        .select("gym_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (gymError) {
+        setError("Unable to verify your gym account. Please try again.");
+        setChecking(false);
+        return;
+      }
+
+      if (gymUser?.gym_id) {
+        router.replace("/dashboard");
+        return;
+      }
+
+      setChecking(false);
+    }
+
+    checkExistingGym();
+  }, [router]);
+
+    async function createGym(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     const supabase = createClient();
 
+    // Verify authentication
     const {
       data: { user },
       error: authError,
@@ -29,10 +67,29 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Prevent duplicate gym creation
+    const { data: existingGym, error: existingGymError } = await supabase
+      .from("gym_users")
+      .select("gym_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (existingGymError) {
+      setError("Unable to verify your existing gym.");
+      setLoading(false);
+      return;
+    }
+
+    if (existingGym?.gym_id) {
+      router.replace("/dashboard");
+      return;
+    }
+
+    // Create gym for new account
     const { error: gymError } = await supabase.rpc(
       "create_gym_for_current_user",
       {
-        p_gym_name: gymName,
+        p_gym_name: gymName.trim(),
       }
     );
 
@@ -42,8 +99,18 @@ export default function OnboardingPage() {
       return;
     }
 
-    router.push("/dashboard");
+    router.replace("/dashboard");
     router.refresh();
+  }
+
+    if (checking) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#090B10] text-white">
+        <p className="text-sm text-gray-400">
+          Checking your GymOS account...
+        </p>
+      </main>
+    );
   }
 
   return (

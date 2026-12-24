@@ -42,6 +42,19 @@ export default function MembershipAlerts({
     return `${year}-${month}-${day}`;
   }
 
+  function getCalendarDayDifference(
+  fromDate: string,
+  toDate: string
+): number {
+  const [fromYear, fromMonth, fromDay] = fromDate.split("-").map(Number);
+  const [toYear, toMonth, toDay] = toDate.split("-").map(Number);
+
+  const from = Date.UTC(fromYear, fromMonth - 1, fromDay);
+  const to = Date.UTC(toYear, toMonth - 1, toDay);
+
+  return Math.round((to - from) / 86400000);
+}
+
   // Calculate dates after component mounts
   useEffect(() => {
     const now = new Date();
@@ -108,10 +121,10 @@ if (!session?.user) {
   }
 
   const expiredMembers = members.filter(
-    (member) =>
-      member.membership_end &&
-      (member.membership_end < today || member.status === "expired")
-  );
+  (member) =>
+    member.status === "expired" ||
+    (member.membership_end && member.membership_end < today)
+);
 
   const expiringMembers = members
   .filter(
@@ -131,10 +144,9 @@ if (!session?.user) {
   const criticalRenewals = expiringMembers.filter((member) => {
   if (!member.membership_end) return false;
 
-  const daysRemaining = Math.ceil(
-    (new Date(`${member.membership_end}T00:00:00`).getTime() -
-      new Date(`${today}T00:00:00`).getTime()) /
-      (1000 * 60 * 60 * 24)
+  const daysRemaining = getCalendarDayDifference(
+    today,
+    member.membership_end
   );
 
   return daysRemaining <= 1;
@@ -147,16 +159,13 @@ if (!session?.user) {
   member: Member;
   type: "expired" | "expiring";
 }) {
-  const daysRemaining = member.membership_end
-    ? Math.ceil(
-        (new Date(`${member.membership_end}T00:00:00`).getTime() -
-          new Date(`${today}T00:00:00`).getTime()) /
-          (1000 * 60 * 60 * 24)
-      )
+  const daysRemaining =
+  member.membership_end && today
+    ? getCalendarDayDifference(today, member.membership_end)
     : null;
 
   return (
-    <div className="border-b border-white/5 py-4 last:border-0">
+    <div className="rounded-xl border-b border-white/[0.05] px-3 py-4 transition-colors duration-200 last:border-0 hover:bg-white/[0.025]">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-white">
@@ -190,7 +199,7 @@ if (!session?.user) {
         <button
           type="button"
           onClick={() => router.push(`/members/${member.id}/edit?id=${member.id}`)}
-          className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300 transition hover:bg-white/10"
+          className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-xs font-medium text-gray-300 transition-all hover:border-white/20 hover:bg-white/[0.07] hover:text-white"
         >
           View Profile
           <ArrowUpRight size={13} />
@@ -199,7 +208,7 @@ if (!session?.user) {
         <button
           type="button"
           onClick={() => router.push(`/members/${member.id}/renew`)}
-          className="flex items-center gap-1 rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs text-blue-400 transition hover:bg-blue-500/20"
+          className="flex items-center gap-1.5 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3.5 py-2.5 text-xs font-semibold text-blue-300 transition-all hover:border-blue-500/40 hover:bg-blue-500/20"
         >
           <RefreshCw size={13} />
           Renew
@@ -238,7 +247,7 @@ if (!session?.user) {
       {/* Membership Alert Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+        <div className="rounded-3xl border border-red-500/15 bg-gradient-to-br from-[#29191D] via-[#1B1820] to-[#111722] p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:border-red-500/30">
           <p className="text-sm text-gray-400">Critical Renewals</p>
           <p className="mt-2 text-3xl font-bold text-red-400">
             {criticalRenewals}
@@ -248,7 +257,7 @@ if (!session?.user) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-yellow-500/20 bg-yellow-500/5 p-5">
+        <div className="rounded-3xl border border-yellow-500/15 bg-gradient-to-br from-[#292313] via-[#191A20] to-[#111722] p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:border-yellow-500/30">
           <p className="text-sm text-gray-400">Expiring Soon</p>
           <p className="mt-2 text-3xl font-bold text-yellow-400">
             {expiringMembers.length}
@@ -258,7 +267,7 @@ if (!session?.user) {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-red-500/20 bg-[#111722] p-5">
+        <div className="rounded-3xl border border-red-500/15 bg-gradient-to-br from-[#29191D] via-[#1B1820] to-[#111722] p-5 shadow-lg shadow-black/10 transition-all duration-300 hover:border-red-500/30">
           <p className="text-sm text-gray-400">Expired Members</p>
           <p className="mt-2 text-3xl font-bold text-red-400">
             {expiredMembers.length}
@@ -274,7 +283,7 @@ if (!session?.user) {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2"></div>
 
       {/* Expiring Soon */}
-      <div className="rounded-2xl border border-yellow-500/20 bg-[#111722] p-5">
+      <div className="overflow-hidden rounded-3xl border border-yellow-500/15 bg-gradient-to-br from-[#172131] via-[#131B29] to-[#101620] p-5 shadow-xl shadow-black/10 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-yellow-500/10 p-2">
@@ -313,7 +322,7 @@ if (!session?.user) {
       </div>
 
       {/* Expired Memberships */}
-      <div className="rounded-2xl border border-red-500/20 bg-[#111722] p-5">
+      <div className="overflow-hidden rounded-3xl border border-red-500/15 bg-gradient-to-br from-[#172131] via-[#131B29] to-[#101620] p-5 shadow-xl shadow-black/10 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-red-500/10 p-2">

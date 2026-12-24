@@ -757,6 +757,7 @@ function handleMembershipPlanChange(planId: string) {
 
                 <select
                   name="status"
+                  disabled={true}
                   value={form.status}
                   onChange={handleChange}
                   className={inputClass}
@@ -791,6 +792,7 @@ function handleMembershipPlanChange(planId: string) {
                 <input
                   type="date"
                   name="membership_start"
+                  disabled={true}
                   value={form.membership_start}
                   onChange={(e) =>
                     handleMembershipStartChange(
@@ -811,6 +813,7 @@ function handleMembershipPlanChange(planId: string) {
                 <input
                   type="date"
                   name="membership_end"
+                  disabled={true}
                   value={form.membership_end}
                   onChange={handleChange}
                   className={inputClass}

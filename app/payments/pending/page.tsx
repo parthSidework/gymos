@@ -12,6 +12,7 @@ import {
   Receipt,
   Clock,
   XCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -39,6 +40,9 @@ export default function PendingPaymentsPage() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
 
   async function fetchPayments() {
   setLoading(true);
@@ -108,6 +112,82 @@ export default function PendingPaymentsPage() {
     setPayments([]);
   } finally {
     setLoading(false);
+  }
+}
+
+async function handleMarkAsPaid(payment: Payment) {
+  const confirmed = window.confirm(
+    `Confirm that ${formatCurrency(Number(payment.amount))} has actually been received from ${payment.members?.full_name ?? "this member"}?`
+  );
+
+  if (!confirmed) return;
+
+  setUpdatingPaymentId(payment.id);
+  setActionMessage("");
+  setActionError("");
+
+  try {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in again.");
+    }
+
+    const { data: gymUser, error: gymError } = await supabase
+      .from("gym_users")
+      .select("gym_id, role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (gymError) throw gymError;
+
+    if (!gymUser?.gym_id) {
+      throw new Error("No gym is associated with your account.");
+    }
+
+    if (!["owner", "admin"].includes(gymUser.role)) {
+      throw new Error("Only gym owners and admins can confirm payments.");
+    }
+
+    const { data: updatedPayment, error: updateError } = await supabase
+      .from("payments")
+      .update({
+        payment_status: "paid",
+      })
+      .eq("id", payment.id)
+      .eq("gym_id", gymUser.gym_id)
+      .eq("payment_status", "pending")
+      .select("id, receipt_number")
+      .maybeSingle();
+
+    if (updateError) throw updateError;
+
+    if (!updatedPayment) {
+      throw new Error(
+        "Payment was not updated. It may have already been processed."
+      );
+    }
+
+    setActionMessage(
+      updatedPayment.receipt_number
+        ? `Payment confirmed successfully. Receipt: ${updatedPayment.receipt_number}`
+        : "Payment confirmed successfully."
+    );
+
+    await fetchPayments();
+  } catch (err) {
+    console.error("MARK PAYMENT AS PAID FAILED:", err);
+
+    setActionError(
+      err instanceof Error
+        ? err.message
+        : "Unable to confirm payment."
+    );
+  } finally {
+    setUpdatingPaymentId(null);
   }
 }
 
@@ -276,6 +356,18 @@ export default function PendingPaymentsPage() {
           </div>
         )}
 
+        {actionMessage && (
+  <div className="mb-5 rounded-xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-300">
+    {actionMessage}
+  </div>
+)}
+
+{actionError && (
+  <div className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+    {actionError}
+  </div>
+)}
+
         {/* Payments Table */}
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#101620]">
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -357,17 +449,34 @@ export default function PendingPaymentsPage() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <button
-                          onClick={() =>
-                            router.push(
-                              `/members/${payment.member_id}/payments`
-                            )
-                          }
-                          className="rounded-lg border border-blue-500/30 px-3 py-2 text-xs text-blue-400 transition hover:bg-blue-500/10"
-                        >
-                          View History
-                        </button>
-                      </td>
+  <div className="flex items-center gap-2">
+    {payment.payment_status === "pending" && (
+      <button
+        onClick={() => handleMarkAsPaid(payment)}
+        disabled={updatingPaymentId !== null}
+        className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-green-500/30 px-3 py-2 text-xs text-green-400 transition hover:bg-green-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {updatingPaymentId === payment.id ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : (
+          <CheckCircle2 size={14} />
+        )}
+        {updatingPaymentId === payment.id
+          ? "Processing..."
+          : "Mark as Paid"}
+      </button>
+    )}
+
+    <button
+      onClick={() =>
+        router.push(`/members/${payment.member_id}/payments`)
+      }
+      className="whitespace-nowrap rounded-lg border border-blue-500/30 px-3 py-2 text-xs text-blue-400 transition hover:bg-blue-500/10"
+    >
+      View History
+    </button>
+  </div>
+</td>
                     </tr>
                   ))}
                 </tbody>

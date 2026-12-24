@@ -14,25 +14,48 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleLogin(e: React.FormEvent) {
+    async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     const supabase = createClient();
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    // Authenticate user
+    const { data, error: loginError } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) {
-      setError(error.message);
+    if (loginError || !data.user) {
+      setError(loginError?.message || "Unable to log in.");
       setLoading(false);
       return;
     }
 
-    router.push("/onboarding");
+    // Check whether the user already has a gym
+    const { data: gymUser, error: gymError } = await supabase
+      .from("gym_users")
+      .select("gym_id, role")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (gymError) {
+      console.error("Gym association check failed:", gymError);
+      setError("Unable to verify your gym account. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    // Existing gym → Dashboard
+    if (gymUser?.gym_id) {
+      router.replace("/dashboard");
+    } else {
+      // No gym association → Onboarding
+      router.replace("/onboarding");
+    }
+
     router.refresh();
   }
 

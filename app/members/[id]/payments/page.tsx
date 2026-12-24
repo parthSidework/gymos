@@ -138,6 +138,10 @@ const gymId = gymUser.gym_id;
     .filter((p) => p.payment_status === "pending")
     .reduce((sum, p) => sum + Number(p.amount), 0);
 
+    const totalRefunded = payments
+  .filter((p) => p.payment_status === "refunded")
+  .reduce((sum, p) => sum + Number(p.amount), 0);
+
   const successfulPayments = payments.filter(
     (p) => p.payment_status === "paid"
   ).length;
@@ -227,7 +231,7 @@ const gymId = gymUser.gym_id;
             </div>
 
             {/* Statistics */}
-            <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
               <div className="rounded-2xl border border-white/10 bg-[#111722] p-5">
                 <div className="flex items-center justify-between">
@@ -254,6 +258,19 @@ const gymId = gymUser.gym_id;
                   {formatCurrency(totalPending)}
                 </h2>
               </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#111722] p-5">
+  <div className="flex items-center justify-between">
+    <p className="text-sm text-gray-400">
+      Total Refunded
+    </p>
+    <RefreshCw size={20} className="text-purple-400" />
+  </div>
+
+  <h2 className="mt-3 text-2xl font-bold text-purple-400">
+    {formatCurrency(totalRefunded)}
+  </h2>
+</div>
 
               <div className="rounded-2xl border border-white/10 bg-[#111722] p-5">
                 <div className="flex items-center justify-between">

@@ -182,87 +182,64 @@ useEffect(() => {
 };
 
   async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  e.preventDefault();
+  setLoading(true);
+  setError("");
 
-    const supabase = createClient();
+  const supabase = createClient();
 
-    try {
-      // 1. Verify logged-in user
-      const { data: userData, error: userError } =
-        await supabase.auth.getUser();
-
-      if (userError || !userData.user) {
-        router.replace("/login");
-        return;
-      }
-
-      // 2. Get this user's gym association
-      const { data: gymUser, error: gymError } = await supabase
-        .from("gym_users")
-        .select("gym_id, role")
-        .eq("user_id", userData.user.id)
-        .maybeSingle();
-
-      if (gymError || !gymUser) {
-        throw new Error("Your gym account could not be found.");
-      }
-
-      // 3. Check permission
-      if (!["owner", "admin"].includes(gymUser.role)) {
-        throw new Error(
-          "You do not have permission to register members."
-        );
-      }
-
-      // 4. Validate dates
-      if (
-        form.membership_end &&
-        form.membership_end < form.membership_start
-      ) {
-        throw new Error(
-          "Membership expiry date cannot be before the start date."
-        );
-      }
-
-      // 5. Insert member into Supabase
-      const { error: insertError } = await supabase
-        .from("members")
-        .insert({
-          gym_id: gymUser.gym_id,
-          full_name: form.full_name.trim(),
-          email: form.email.trim() || null,
-          phone: form.phone.trim() || null,
-          gender: form.gender || null,
-          date_of_birth: form.date_of_birth || null,
-          address: form.address.trim() || null,
-          emergency_contact: form.emergency_contact.trim() || null,
-          plan_id: form.plan_id,
-          membership_plan: form.membership_plan,
-          membership_start: form.membership_start || null,
-          membership_end: form.membership_end || null,
-          status: "active",
-          notes: form.notes.trim() || null,
-        });
-
-      if (insertError) {
-        throw new Error(insertError.message);
-      }
-
-      // 6. Return to member directory
-      router.push("/members");
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
-      );
-    } finally {
-      setLoading(false);
+  try {
+    if (!form.full_name.trim()) {
+      throw new Error("Member name is required.");
     }
+
+    if (!form.phone.trim()) {
+      throw new Error("Phone number is required.");
+    }
+
+    if (!form.plan_id) {
+      throw new Error("Please select a membership plan.");
+    }
+
+    if (!form.membership_start) {
+      throw new Error("Membership start date is required.");
+    }
+
+    const { data: memberId, error: registrationError } =
+      await supabase.rpc("register_member_with_membership", {
+        p_full_name: form.full_name.trim(),
+        p_email: form.email.trim() || null,
+        p_phone: form.phone.trim(),
+        p_gender: form.gender || null,
+        p_date_of_birth: form.date_of_birth || null,
+        p_address: form.address.trim() || null,
+        p_emergency_contact: form.emergency_contact.trim() || null,
+        p_notes: form.notes.trim() || null,
+        p_plan_id: form.plan_id,
+        p_membership_start: form.membership_start,
+      });
+
+    if (registrationError) {
+      throw new Error(registrationError.message);
+    }
+
+    if (!memberId) {
+      throw new Error("Registration completed without returning a member ID.");
+    }
+
+    router.push("/members");
+    router.refresh();
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Something went wrong. Please try again."
+    );
+  } finally {
+    setLoading(false);
   }
+}
 
   const inputClass =
     "w-full rounded-xl border border-white/10 bg-[#0b1019] px-4 py-3 text-sm text-white outline-none transition focus:border-blue-500";
@@ -336,8 +313,9 @@ useEffect(() => {
               </div>
 
               <div>
-                <label className={labelClass}>Phone Number</label>
+                <label className={labelClass}>Phone Number *</label>
                 <input
+                  required
                   type="tel"
                   name="phone"
                   value={form.phone}

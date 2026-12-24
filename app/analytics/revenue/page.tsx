@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAnalyticsEntitlements } from "@/lib/saas/use-analytics-entitlements";
 import {
   ArrowLeft,
   IndianRupee,
@@ -15,6 +16,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import {
+  getISTDateParts,
+  getISTDateString,
+  getISTMonthDateString,
+} from "@/lib/date-utils";
 
 type Payment = {
   id: string;
@@ -36,6 +42,11 @@ type Expense = {
 
 export default function RevenueAnalyticsPage() {
   const router = useRouter();
+  const {
+  analytics: analyticsAccess,
+  loading: entitlementsLoading,
+  error: entitlementsError,
+} = useAnalyticsEntitlements();
 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -123,9 +134,20 @@ setExpenses((expenseData ?? []) as Expense[]);
   }
 
   useEffect(() => {
-  setToday(new Date());
+  const { year, month, day } = getISTDateParts();
+
+  setToday(new Date(Date.UTC(year, month, day, -5, -30)));
+
+  if (entitlementsLoading) return;
+
+  if (entitlementsError) {
+    setError(entitlementsError);
+    setLoading(false);
+    return;
+  }
+
   fetchPayments();
-}, []);
+}, [entitlementsLoading, entitlementsError]);
 
   const paidPayments = payments.filter(
     (payment) => payment.payment_status === "paid"
@@ -140,7 +162,9 @@ setExpenses((expenseData ?? []) as Expense[]);
   );
 
   const filteredPayments = payments.filter((payment) => {
-  const paymentDate = payment.payment_date.slice(0, 10);
+  const paymentDate = getISTDateString(
+    new Date(payment.payment_date)
+  );
 
   return (
     (!appliedStartDate || paymentDate >= appliedStartDate) &&
@@ -202,41 +226,69 @@ const netProfit = filteredNetProfit;
 
 const profitMargin = filteredProfitMargin;
 
-  const todayRevenue = today
+  const todayISTParts = today
+  ? getISTDateParts(today)
+  : null;
+
+const previousMonthDate = todayISTParts
+  ? new Date(
+      Date.UTC(
+        todayISTParts.year,
+        todayISTParts.month - 1,
+        1
+      )
+    )
+  : null;
+
+const previousMonthYear = previousMonthDate
+  ? previousMonthDate.getUTCFullYear()
+  : null;
+
+const previousMonthIndex = previousMonthDate
+  ? previousMonthDate.getUTCMonth()
+  : null;
+
+const todayRevenue = todayISTParts
   ? paidPayments
       .filter((payment) => {
-        const date = new Date(payment.payment_date);
+        const paymentDate = getISTDateParts(
+          new Date(payment.payment_date)
+        );
 
         return (
-          date.getDate() === today.getDate() &&
-          date.getMonth() === today.getMonth() &&
-          date.getFullYear() === today.getFullYear()
+          paymentDate.year === todayISTParts.year &&
+          paymentDate.month === todayISTParts.month &&
+          paymentDate.day === todayISTParts.day
         );
       })
       .reduce((sum, payment) => sum + Number(payment.amount), 0)
   : 0;
 
-  const monthRevenue = today
+const monthRevenue = todayISTParts
   ? paidPayments
       .filter((payment) => {
-        const date = new Date(payment.payment_date);
+        const paymentDate = getISTDateParts(
+          new Date(payment.payment_date)
+        );
 
         return (
-          date.getMonth() === today.getMonth() &&
-          date.getFullYear() === today.getFullYear()
+          paymentDate.year === todayISTParts.year &&
+          paymentDate.month === todayISTParts.month
         );
       })
       .reduce((sum, payment) => sum + Number(payment.amount), 0)
   : 0;
 
-  const monthExpenses = today
+const monthExpenses = todayISTParts
   ? expenses
       .filter((expense) => {
-        const expenseDate = new Date(`${expense.expense_date}T00:00:00`);
+        const [expenseYear, expenseMonth] = expense.expense_date
+          .split("-")
+          .map(Number);
 
         return (
-          expenseDate.getMonth() === today.getMonth() &&
-          expenseDate.getFullYear() === today.getFullYear()
+          expenseYear === todayISTParts.year &&
+          expenseMonth - 1 === todayISTParts.month
         );
       })
       .reduce((sum, expense) => sum + Number(expense.amount), 0)
@@ -244,41 +296,37 @@ const profitMargin = filteredProfitMargin;
 
 const monthProfit = monthRevenue - monthExpenses;
 
-const previousMonthRevenue = today
-  ? paidPayments
-      .filter((payment) => {
-        const date = new Date(payment.payment_date);
-        const previousMonth = new Date(
-          today.getFullYear(),
-          today.getMonth() - 1,
-          1
-        );
+const previousMonthRevenue =
+  previousMonthYear !== null && previousMonthIndex !== null
+    ? paidPayments
+        .filter((payment) => {
+          const paymentDate = getISTDateParts(
+            new Date(payment.payment_date)
+          );
 
-        return (
-          date.getMonth() === previousMonth.getMonth() &&
-          date.getFullYear() === previousMonth.getFullYear()
-        );
-      })
-      .reduce((sum, payment) => sum + Number(payment.amount), 0)
-  : 0;
+          return (
+            paymentDate.year === previousMonthYear &&
+            paymentDate.month === previousMonthIndex
+          );
+        })
+        .reduce((sum, payment) => sum + Number(payment.amount), 0)
+    : 0;
 
-const previousMonthExpenses = today
-  ? expenses
-      .filter((expense) => {
-        const date = new Date(`${expense.expense_date}T00:00:00`);
-        const previousMonth = new Date(
-          today.getFullYear(),
-          today.getMonth() - 1,
-          1
-        );
+const previousMonthExpenses =
+  previousMonthYear !== null && previousMonthIndex !== null
+    ? expenses
+        .filter((expense) => {
+          const [expenseYear, expenseMonth] = expense.expense_date
+            .split("-")
+            .map(Number);
 
-        return (
-          date.getMonth() === previousMonth.getMonth() &&
-          date.getFullYear() === previousMonth.getFullYear()
-        );
-      })
-      .reduce((sum, expense) => sum + Number(expense.amount), 0)
-  : 0;
+          return (
+            expenseYear === previousMonthYear &&
+            expenseMonth - 1 === previousMonthIndex
+          );
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount), 0)
+    : 0;
 
 const revenueChange = monthRevenue - previousMonthRevenue;
 
@@ -342,48 +390,64 @@ const financialRecommendation =
   const monthlyData = useMemo(() => {
   if (!today) return [];
 
+  const currentISTParts = getISTDateParts(today);
+
   return Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(
-      today.getFullYear(),
-      today.getMonth() - (5 - index),
-      1
+    const monthDate = new Date(
+      Date.UTC(
+        currentISTParts.year,
+        currentISTParts.month - (5 - index),
+        1
+      )
     );
+
+    const reportYear = monthDate.getUTCFullYear();
+    const reportMonth = monthDate.getUTCMonth();
 
     const revenue = paidPayments
       .filter((payment) => {
-        const paymentDate = new Date(payment.payment_date);
+        const paymentDate = getISTDateParts(
+          new Date(payment.payment_date)
+        );
 
         return (
-          paymentDate.getMonth() === date.getMonth() &&
-          paymentDate.getFullYear() === date.getFullYear()
+          paymentDate.year === reportYear &&
+          paymentDate.month === reportMonth
         );
       })
-      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+      .reduce(
+        (sum, payment) => sum + Number(payment.amount),
+        0
+      );
 
     const expensesForMonth = expenses
       .filter((expense) => {
-        const expenseDate = new Date(
-          `${expense.expense_date}T00:00:00`
-        );
+        const [expenseYear, expenseMonth] = expense.expense_date
+          .split("-")
+          .map(Number);
 
         return (
-          expenseDate.getMonth() === date.getMonth() &&
-          expenseDate.getFullYear() === date.getFullYear()
+          expenseYear === reportYear &&
+          expenseMonth - 1 === reportMonth
         );
       })
-      .reduce((sum, expense) => sum + Number(expense.amount), 0);
+      .reduce(
+        (sum, expense) => sum + Number(expense.amount),
+        0
+      );
 
     return {
-      label: date.toLocaleDateString("en-IN", {
+      label: monthDate.toLocaleDateString("en-IN", {
         month: "short",
         year: "2-digit",
+        timeZone: "UTC",
       }),
       revenue,
       expenses: expensesForMonth,
       profit: revenue - expensesForMonth,
     };
   });
-}, [payments, expenses, today]);
+}, [paidPayments, expenses, today]);
 
 // Revenue Forecast — based on the last 3 completed months
 
@@ -424,19 +488,28 @@ const forecastTrendColor =
 const monthlyReport = useMemo(() => {
   if (!today) return [];
 
+  const currentISTParts = getISTDateParts(today);
+
   return Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(
-      today.getFullYear(),
-      today.getMonth() - (5 - index),
-      1
+    const monthDate = new Date(
+      Date.UTC(
+        currentISTParts.year,
+        currentISTParts.month - (5 - index),
+        1
+      )
     );
 
+    const reportYear = monthDate.getUTCFullYear();
+    const reportMonth = monthDate.getUTCMonth();
+
     const monthPayments = payments.filter((payment) => {
-      const paymentDate = new Date(payment.payment_date);
+      const paymentDate = getISTDateParts(
+        new Date(payment.payment_date)
+      );
 
       return (
-        paymentDate.getMonth() === date.getMonth() &&
-        paymentDate.getFullYear() === date.getFullYear()
+        paymentDate.year === reportYear &&
+        paymentDate.month === reportMonth
       );
     });
 
@@ -466,40 +539,45 @@ const monthlyReport = useMemo(() => {
       (sum, payment) => sum + Number(payment.amount),
       0
     );
+
     const monthlyExpenses = expenses
-  .filter((expense) => {
-    const expenseDate = new Date(
-      `${expense.expense_date}T00:00:00`
-    );
+      .filter((expense) => {
+        const [expenseYear, expenseMonth] = expense.expense_date
+          .split("-")
+          .map(Number);
 
-    return (
-      expenseDate.getMonth() === date.getMonth() &&
-      expenseDate.getFullYear() === date.getFullYear()
-    );
-  })
-  .reduce((sum, expense) => sum + Number(expense.amount), 0);
+        return (
+          expenseYear === reportYear &&
+          expenseMonth - 1 === reportMonth
+        );
+      })
+      .reduce(
+        (sum, expense) => sum + Number(expense.amount),
+        0
+      );
 
-const monthlyProfit = collected - monthlyExpenses;
+    const monthlyProfit = collected - monthlyExpenses;
 
-const monthlyProfitMargin =
-  collected > 0
-    ? (monthlyProfit / collected) * 100
-    : 0;
+    const monthlyProfitMargin =
+      collected > 0
+        ? (monthlyProfit / collected) * 100
+        : 0;
 
     return {
-  label: date.toLocaleDateString("en-IN", {
-    month: "short",
-    year: "numeric",
-  }),
-  collected,
-  paidCount: paid.length,
-  pendingAmount,
-  refundedAmount,
-  monthlyExpenses,
-  monthlyProfit,
-  monthlyProfitMargin,
-  average: paid.length > 0 ? collected / paid.length : 0,
-};
+      label: monthDate.toLocaleDateString("en-IN", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+      collected,
+      paidCount: paid.length,
+      pendingAmount,
+      refundedAmount,
+      monthlyExpenses,
+      monthlyProfit,
+      monthlyProfitMargin,
+      average: paid.length > 0 ? collected / paid.length : 0,
+    };
   });
 }, [payments, expenses, today]);
 
@@ -869,6 +947,8 @@ const maxCategoryExpense = Math.max(
   </div>
 </div>
 
+{analyticsAccess.advanced && (
+  <>
 {/* Month-over-Month Comparison */}
 <div className="mb-8">
   <div className="mb-5">
@@ -934,7 +1014,11 @@ const maxCategoryExpense = Math.max(
 
   </div>
 </div>
+</>
+)}
 
+{analyticsAccess.advanced && (
+  <>
 {/* Smart Financial Insights */}
 <div className="mb-8">
 
@@ -1004,7 +1088,11 @@ const maxCategoryExpense = Math.max(
 
   </div>
 </div>
+ </>
+)}
 
+{analyticsAccess.advanced && (
+  <>
 {/* Revenue Forecast */}
 <div className="mb-8 rounded-2xl border border-blue-500/20 bg-[#111722] p-6">
 
@@ -1060,6 +1148,8 @@ const maxCategoryExpense = Math.max(
     </p>
   </div>
 </div>
+</>
+)}
 
             {/* Monthly Revenue Chart */}
             <div className="mb-8 rounded-2xl border border-white/10 bg-[#111722] p-6">
@@ -1139,6 +1229,8 @@ const maxCategoryExpense = Math.max(
               </div>
             </div>
 
+{analyticsAccess.advanced && (
+  <>
 {/* Expense Category Breakdown */}
 <div className="mb-8 rounded-2xl border border-white/10 bg-[#111722] p-6">
   <div className="mb-6">
@@ -1181,7 +1273,11 @@ const maxCategoryExpense = Math.max(
     </div>
   )}
 </div>
+</>
+)}
 
+{analyticsAccess.advanced && (
+  <>
           {/* Monthly Financial Report */}
 <div className="mb-8 rounded-2xl border border-white/10 bg-[#111722] p-6">
 
@@ -1219,7 +1315,7 @@ const maxCategoryExpense = Math.max(
     <th className="px-4 py-3">Refunded</th>
     <th className="px-4 py-3">Average</th>
   </tr>
-</thead>
+ </thead>
 
       <tbody>
   {monthlyReport.map((item) => (
@@ -1276,12 +1372,16 @@ const maxCategoryExpense = Math.max(
       </td>
     </tr>
   ))}
-</tbody>
+ </tbody>
 
     </table>
   </div>
-</div>
+ </div>
+  </>
+)}
 
+{analyticsAccess.advanced && (
+  <>
             {/* Payment Methods */}
             <div className="rounded-2xl border border-white/10 bg-[#111722] p-6">
               <div className="mb-6 flex items-center gap-3">
@@ -1303,7 +1403,7 @@ const maxCategoryExpense = Math.max(
   <p className="py-8 text-center text-sm text-gray-500">
     No successful payment records available for the selected date range.
   </p>
-) : (
+ ) : (
   <div className="space-y-5">
                 {paymentMethods.map((method) => {
                   const percentage =
@@ -1340,6 +1440,8 @@ const maxCategoryExpense = Math.max(
               </div>
             )}
             </div>
+             </>
+)}
 
             {/* Note */}
             <p className="mt-6 text-xs leading-5 text-gray-500">
