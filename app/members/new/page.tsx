@@ -208,13 +208,15 @@ useEffect(() => {
     const { data: memberId, error: registrationError } =
       await supabase.rpc("register_member_with_membership", {
         p_full_name: form.full_name.trim(),
-        p_email: form.email.trim() || null,
         p_phone: form.phone.trim(),
-        p_gender: form.gender || null,
-        p_date_of_birth: form.date_of_birth || null,
-        p_address: form.address.trim() || null,
-        p_emergency_contact: form.emergency_contact.trim() || null,
-        p_notes: form.notes.trim() || null,
+        p_email: form.email.trim(),
+        p_gender: form.gender,
+        p_date_of_birth: form.date_of_birth
+        ? form.date_of_birth
+        : (null as unknown as string),
+        p_address: form.address.trim(),
+        p_emergency_contact: form.emergency_contact.trim(),
+        p_notes: form.notes.trim(),
         p_plan_id: form.plan_id,
         p_membership_start: form.membership_start,
       });

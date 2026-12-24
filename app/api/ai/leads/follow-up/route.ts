@@ -99,6 +99,12 @@ if (
 }
 
 const leadId = (body as Record<string, unknown>).leadId;
+if (typeof leadId !== "string" || !leadId.trim()) {
+  return NextResponse.json(
+    { error: "A valid lead ID is required." },
+    { status: 400 }
+  );
+}
 
   // 4. Fetch lead using authenticated Supabase client.
   const supabase = await createClient();

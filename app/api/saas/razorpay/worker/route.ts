@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = getSupabaseAdmin() as any;
+    const supabase = getSupabaseAdmin();
     const razorpay = getRazorpayClient();
 
     const now = new Date().toISOString();
@@ -328,12 +328,13 @@ const eventIds = Array.from(
               ? renewalData[0]
               : renewalData;
 
-          if (
-            !renewal ||
-            typeof renewal !== "object" ||
-            renewal.success !== true ||
-            typeof renewal.transaction_id !== "string"
-          ) {
+         if (
+  !renewal ||
+  typeof renewal !== "object" ||
+  Array.isArray(renewal) ||
+  renewal.success !== true ||
+  typeof renewal.transaction_id !== "string"
+) {
             throw new Error(
               "GymOS returned an invalid renewal initialization response."
             );

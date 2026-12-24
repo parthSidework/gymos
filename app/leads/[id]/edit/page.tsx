@@ -225,7 +225,7 @@ function LeadEditContent() {
       const payload = {
         full_name: form.full_name.trim(),
         email: form.email.trim() || null,
-        phone: form.phone.trim() || null,
+        phone: form.phone.trim(),
         source: form.source,
         interested_plan: form.interested_plan.trim() || null,
         status: form.status,

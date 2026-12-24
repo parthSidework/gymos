@@ -37,7 +37,7 @@ type Assignment = {
   member_id: string;
   start_date: string;
   end_date: string | null;
-  status: "active" | "completed" | "cancelled";
+  status: string;
   notes: string | null;
   created_at: string;
 };
@@ -181,20 +181,28 @@ function TrainerMembersContent() {
   }
 
   function openEditForm(assignment: Assignment) {
-    setEditingId(assignment.id);
+  setEditingId(assignment.id);
 
-    setForm({
-      member_id: assignment.member_id,
-      start_date: assignment.start_date,
-      end_date: assignment.end_date || "",
-      status: assignment.status,
-      notes: assignment.notes || "",
-    });
+  const validStatuses = ["active", "completed", "cancelled"] as const;
 
-    setError("");
-    setSuccess("");
-    setShowForm(true);
-  }
+  const status = validStatuses.includes(
+    assignment.status as (typeof validStatuses)[number]
+  )
+    ? (assignment.status as (typeof validStatuses)[number])
+    : "active";
+
+  setForm({
+    member_id: assignment.member_id,
+    start_date: assignment.start_date,
+    end_date: assignment.end_date || "",
+    status,
+    notes: assignment.notes || "",
+  });
+
+  setError("");
+  setSuccess("");
+  setShowForm(true);
+}
 
   async function saveAssignment(e: React.FormEvent) {
     e.preventDefault();

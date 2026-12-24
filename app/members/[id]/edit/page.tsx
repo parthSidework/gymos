@@ -344,6 +344,14 @@ function handleMembershipPlanChange(planId: string) {
         throw new Error("Full name is required.");
       }
 
+      if (!form.phone.trim()) {
+  throw new Error("Phone number is required.");
+}
+
+if (!form.membership_start) {
+  throw new Error("Membership start date is required.");
+}
+
       if (
         form.membership_start &&
         form.membership_end &&
@@ -406,7 +414,7 @@ function handleMembershipPlanChange(planId: string) {
 
           email: form.email.trim() || null,
 
-          phone: form.phone.trim() || null,
+          phone: form.phone.trim(),
 
           gender: form.gender || null,
 
@@ -422,8 +430,7 @@ function handleMembershipPlanChange(planId: string) {
           membership_plan:
             form.membership_plan,
 
-          membership_start:
-            form.membership_start || null,
+          membership_start: form.membership_start,
 
           membership_end:
             form.membership_end || null,
