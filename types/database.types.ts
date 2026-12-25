@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -1902,6 +1902,138 @@ export type Database = {
           },
         ]
       }
+      gym_whatsapp_accounts: {
+        Row: {
+          created_at: string
+          display_phone_number: string | null
+          gym_id: string
+          id: string
+          is_active: boolean
+          meta_business_account_id: string | null
+          phone_number_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_phone_number?: string | null
+          gym_id: string
+          id?: string
+          is_active?: boolean
+          meta_business_account_id?: string | null
+          phone_number_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_phone_number?: string | null
+          gym_id?: string
+          id?: string
+          is_active?: boolean
+          meta_business_account_id?: string | null
+          phone_number_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          claim_token: string | null
+          lease_expires_at: string | null
+          next_retry_at: string | null
+          created_at: string
+          delivery_hash: string
+          id: string
+          last_error: string | null
+          meta_account_id: string | null
+          payload: Json
+          phone_number_id: string | null
+          processed_at: string | null
+          processing_attempts: number
+          processing_status: string
+          received_at: string
+          signature_verified: boolean
+        }
+        Insert: {
+          claim_token?: string | null
+          lease_expires_at?: string | null
+          next_retry_at?: string | null
+          created_at?: string
+          delivery_hash: string
+          id?: string
+          last_error?: string | null
+          meta_account_id?: string | null
+          payload: Json
+          phone_number_id?: string | null
+          processed_at?: string | null
+          processing_attempts?: number
+          processing_status?: string
+          received_at?: string
+          signature_verified?: boolean
+        }
+        Update: {
+          claim_token?: string | null
+          lease_expires_at?: string | null
+          next_retry_at?: string | null
+          created_at?: string
+          delivery_hash?: string
+          id?: string
+          last_error?: string | null
+          meta_account_id?: string | null
+          payload?: Json
+          phone_number_id?: string | null
+          processed_at?: string | null
+          processing_attempts?: number
+          processing_status?: string
+          received_at?: string
+          signature_verified?: boolean
+        }
+        Relationships: []
+      }
+      whatsapp_inbound_messages: {
+        Row: {
+          gym_id: string | null
+          id: string
+          last_error: string | null
+          member_id: string | null
+          message_timestamp: string | null
+          message_type: string
+          meta_message_id: string
+          phone_number_id: string
+          processed_at: string | null
+          processing_status: string
+          received_at: string
+          sender_phone: string
+        }
+        Insert: {
+          gym_id?: string | null
+          id?: string
+          last_error?: string | null
+          member_id?: string | null
+          message_timestamp?: string | null
+          message_type: string
+          meta_message_id: string
+          phone_number_id: string
+          processed_at?: string | null
+          processing_status?: string
+          received_at?: string
+          sender_phone: string
+        }
+        Update: {
+          gym_id?: string | null
+          id?: string
+          last_error?: string | null
+          member_id?: string | null
+          message_timestamp?: string | null
+          message_type?: string
+          meta_message_id?: string
+          phone_number_id?: string
+          processed_at?: string | null
+          processing_status?: string
+          received_at?: string
+          sender_phone?: string
+        }
+        Relationships: []
+      }
       v_gym_id: {
         Row: {
           gym_id: string | null
@@ -1920,6 +2052,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fail_exhausted_whatsapp_webhook_events: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      claim_whatsapp_webhook_event: {
+        Args: { p_event_id: string }
+        Returns: {
+          claim_token: string
+          event_id: string
+          payload: Json
+          phone_number_id: string | null
+          processing_attempts: number
+        }[]
+      }
+      complete_whatsapp_webhook_event: {
+        Args: { p_claim_token: string; p_event_id: string }
+        Returns: boolean
+      }
+      fail_whatsapp_webhook_event: {
+        Args: {
+          p_claim_token: string
+          p_error: string
+          p_event_id: string
+          p_retryable?: boolean
+        }
+        Returns: boolean
+      }
       assert_gymos_feature_access: {
         Args: { p_feature: string; p_gym_id: string }
         Returns: undefined
