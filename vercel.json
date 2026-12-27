@@ -1,9 +1,9 @@
 ﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "schedules": {
-    "gymos-subscription-expiry": {
+  "crons": [
+    {
       "path": "/api/saas/expiry",
       "schedule": "15 0 * * *"
     }
-  }
+  ]
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connection } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
-export async function POST(request: Request) {
+async function handleExpiry(request: Request) {
   await connection();
 
   if (process.env.SAAS_BILLING_ENABLED !== "true") {
@@ -15,10 +15,7 @@ export async function POST(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const authorization = request.headers.get("authorization");
 
-  if (
-    !cronSecret ||
-    authorization !== `Bearer ${cronSecret}`
-  ) {
+  if (!cronSecret || authorization !== `Bearer ${cronSecret}`) {
     return NextResponse.json(
       { success: false, error: "Unauthorized." },
       { status: 401 }
@@ -54,4 +51,12 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function GET(request: Request) {
+  return handleExpiry(request);
+}
+
+export async function POST(request: Request) {
+  return handleExpiry(request);
 }
