@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dumbbell } from "lucide-react";
@@ -8,6 +8,15 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [inviteQuery, setInviteQuery] = useState("");
+
+useEffect(() => {
+  const token = new URLSearchParams(window.location.search).get("invite");
+
+  if (token && /^[a-f0-9]{64}$/i.test(token)) {
+    setInviteQuery(`?invite=${encodeURIComponent(token)}`);
+  }
+}, []);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -22,7 +31,23 @@ export default function RegisterPage() {
     setError("");
     setSuccess("");
 
+    const params = new URLSearchParams(window.location.search);
+    const inviteToken = params.get("invite");
+
+    if (inviteToken && !/^[a-f0-9]{64}$/i.test(inviteToken)) {
+      setError("Invalid invitation link.");
+      setLoading(false);
+      return;
+    }
+
     const supabase = createClient();
+
+    const nextPath = inviteToken
+      ? `/team/accept-invitation?token=${encodeURIComponent(inviteToken)}`
+      : "/onboarding";
+
+    const callbackUrl = new URL("/auth/callback", window.location.origin);
+    callbackUrl.searchParams.set("next", nextPath);
 
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -31,6 +56,7 @@ export default function RegisterPage() {
         data: {
           full_name: name,
         },
+        emailRedirectTo: callbackUrl.toString(),
       },
     });
 
@@ -41,11 +67,11 @@ export default function RegisterPage() {
     }
 
     if (data.session) {
-      router.push("/onboarding");
+      router.replace(nextPath);
       router.refresh();
     } else {
       setSuccess(
-        "Account created! Please verify your email, then log in to continue."
+        "Account created! Please verify your email using the link sent to your inbox. Your invitation will be processed after verification."
       );
     }
 
@@ -55,7 +81,6 @@ export default function RegisterPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#090B10] px-5 text-white">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151922] p-8">
-
         <div className="mb-8 text-center">
           <div className="mb-4 inline-flex rounded-xl bg-blue-600 p-3">
             <Dumbbell size={28} />
@@ -66,12 +91,11 @@ export default function RegisterPage() {
           </h1>
 
           <p className="mt-2 text-sm text-gray-400">
-            Create your GymOS owner account
+            Create your GymOS account
           </p>
         </div>
 
         <form onSubmit={handleRegister} className="space-y-5">
-
           <div>
             <label className="mb-2 block text-sm text-gray-300">
               Full Name
@@ -131,16 +155,17 @@ export default function RegisterPage() {
           >
             {loading ? "Creating Account..." : "Create Account"}
           </button>
-
         </form>
 
         <p className="mt-7 text-center text-sm text-gray-400">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-blue-400">
-            Login
-          </Link>
+          <Link
+  href={`/login${inviteQuery}`}
+  className="font-semibold text-blue-400"
+>
+  Login
+</Link>
         </p>
-
       </div>
     </main>
   );

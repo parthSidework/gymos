@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dumbbell } from "lucide-react";
@@ -8,20 +8,30 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [inviteQuery, setInviteQuery] = useState("");
+
+useEffect(() => {
+  const token = new URLSearchParams(window.location.search).get("invite");
+
+  if (token && /^[a-f0-9]{64}$/i.test(token)) {
+    setInviteQuery(`?invite=${encodeURIComponent(token)}`);
+  }
+}, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-    async function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
+    const inviteToken = new URLSearchParams(window.location.search).get("invite");
+
     const supabase = createClient();
 
-    // Authenticate user
     const { data, error: loginError } =
       await supabase.auth.signInWithPassword({
         email,
@@ -34,7 +44,14 @@ export default function LoginPage() {
       return;
     }
 
-    // Check whether the user already has a gym
+    if (inviteToken && /^[a-f0-9]{64}$/i.test(inviteToken)) {
+      router.replace(
+        `/team/accept-invitation?token=${encodeURIComponent(inviteToken)}`
+      );
+      router.refresh();
+      return;
+    }
+
     const { data: gymUser, error: gymError } = await supabase
       .from("gym_users")
       .select("gym_id, role")
@@ -48,11 +65,9 @@ export default function LoginPage() {
       return;
     }
 
-    // Existing gym → Dashboard
     if (gymUser?.gym_id) {
       router.replace("/dashboard");
     } else {
-      // No gym association → Onboarding
       router.replace("/onboarding");
     }
 
@@ -62,7 +77,6 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#090B10] px-5 text-white">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151922] p-8">
-
         <div className="mb-8 text-center">
           <div className="mb-4 inline-flex rounded-xl bg-blue-600 p-3">
             <Dumbbell size={28} />
@@ -78,7 +92,6 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleLogin} className="space-y-5">
-
           <div>
             <label className="mb-2 block text-sm text-gray-300">
               Email Address
@@ -108,6 +121,14 @@ export default function LoginPage() {
               className="w-full rounded-xl border border-white/10 bg-[#090B10] px-4 py-3 outline-none focus:border-blue-500"
             />
           </div>
+                    <div className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-blue-400 hover:text-blue-300"
+            >
+              Forgot Password?
+            </Link>
+          </div>
 
           {error && (
             <p className="text-sm text-red-400">{error}</p>
@@ -119,16 +140,17 @@ export default function LoginPage() {
           >
             {loading ? "Logging in..." : "Login to GymOS"}
           </button>
-
         </form>
 
         <p className="mt-7 text-center text-sm text-gray-400">
           Don't have an account?{" "}
-          <Link href="/register" className="font-semibold text-blue-400">
-            Register
-          </Link>
+          <Link
+  href={`/register${inviteQuery}`}
+  className="font-semibold text-blue-400"
+>
+  Register
+</Link>
         </p>
-
       </div>
     </main>
   );

@@ -333,6 +333,51 @@ export type Database = {
           },
         ]
       }
+      gym_employee_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          gym_id: string
+          id: string
+          invited_by: string
+          role: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          gym_id: string
+          id?: string
+          invited_by: string
+          role: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          gym_id?: string
+          id?: string
+          invited_by?: string
+          role?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gym_employee_invitations_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gym_notification_settings: {
         Row: {
           created_at: string
@@ -503,6 +548,48 @@ export type Database = {
             foreignKeyName: "gym_users_gym_id_fkey"
             columns: ["gym_id"]
             isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gym_whatsapp_accounts: {
+        Row: {
+          created_at: string
+          display_phone_number: string | null
+          gym_id: string
+          id: string
+          is_active: boolean
+          meta_business_account_id: string | null
+          phone_number_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_phone_number?: string | null
+          gym_id: string
+          id?: string
+          is_active?: boolean
+          meta_business_account_id?: string | null
+          phone_number_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_phone_number?: string | null
+          gym_id?: string
+          id?: string
+          is_active?: boolean
+          meta_business_account_id?: string | null
+          phone_number_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gym_whatsapp_accounts_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: true
             referencedRelation: "gyms"
             referencedColumns: ["id"]
           },
@@ -1902,90 +1989,16 @@ export type Database = {
           },
         ]
       }
-      gym_whatsapp_accounts: {
+      v_gym_id: {
         Row: {
-          created_at: string
-          display_phone_number: string | null
-          gym_id: string
-          id: string
-          is_active: boolean
-          meta_business_account_id: string | null
-          phone_number_id: string
-          updated_at: string
+          gym_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
-          display_phone_number?: string | null
-          gym_id: string
-          id?: string
-          is_active?: boolean
-          meta_business_account_id?: string | null
-          phone_number_id: string
-          updated_at?: string
+          gym_id?: string | null
         }
         Update: {
-          created_at?: string
-          display_phone_number?: string | null
-          gym_id?: string
-          id?: string
-          is_active?: boolean
-          meta_business_account_id?: string | null
-          phone_number_id?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      whatsapp_webhook_events: {
-        Row: {
-          claim_token: string | null
-          lease_expires_at: string | null
-          next_retry_at: string | null
-          created_at: string
-          delivery_hash: string
-          id: string
-          last_error: string | null
-          meta_account_id: string | null
-          payload: Json
-          phone_number_id: string | null
-          processed_at: string | null
-          processing_attempts: number
-          processing_status: string
-          received_at: string
-          signature_verified: boolean
-        }
-        Insert: {
-          claim_token?: string | null
-          lease_expires_at?: string | null
-          next_retry_at?: string | null
-          created_at?: string
-          delivery_hash: string
-          id?: string
-          last_error?: string | null
-          meta_account_id?: string | null
-          payload: Json
-          phone_number_id?: string | null
-          processed_at?: string | null
-          processing_attempts?: number
-          processing_status?: string
-          received_at?: string
-          signature_verified?: boolean
-        }
-        Update: {
-          claim_token?: string | null
-          lease_expires_at?: string | null
-          next_retry_at?: string | null
-          created_at?: string
-          delivery_hash?: string
-          id?: string
-          last_error?: string | null
-          meta_account_id?: string | null
-          payload?: Json
-          phone_number_id?: string | null
-          processed_at?: string | null
-          processing_attempts?: number
-          processing_status?: string
-          received_at?: string
-          signature_verified?: boolean
+          gym_id?: string | null
         }
         Relationships: []
       }
@@ -2004,6 +2017,7 @@ export type Database = {
           received_at: string
           sender_phone: string
         }
+        ComputedFields: never
         Insert: {
           gym_id?: string | null
           id?: string
@@ -2032,18 +2046,75 @@ export type Database = {
           received_at?: string
           sender_phone?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_inbound_messages_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_inbound_messages_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      v_gym_id: {
+      whatsapp_webhook_events: {
         Row: {
-          gym_id: string | null
+          claim_token: string | null
+          created_at: string
+          delivery_hash: string
+          id: string
+          last_error: string | null
+          lease_expires_at: string | null
+          meta_account_id: string | null
+          next_retry_at: string | null
+          payload: NonNullable<Json>
+          phone_number_id: string | null
+          processed_at: string | null
+          processing_attempts: number
+          processing_status: string
+          received_at: string
+          signature_verified: boolean
         }
         ComputedFields: never
         Insert: {
-          gym_id?: string | null
+          claim_token?: string | null
+          created_at?: string
+          delivery_hash: string
+          id?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          meta_account_id?: string | null
+          next_retry_at?: string | null
+          payload: NonNullable<Json>
+          phone_number_id?: string | null
+          processed_at?: string | null
+          processing_attempts?: number
+          processing_status?: string
+          received_at?: string
+          signature_verified?: boolean
         }
         Update: {
-          gym_id?: string | null
+          claim_token?: string | null
+          created_at?: string
+          delivery_hash?: string
+          id?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          meta_account_id?: string | null
+          next_retry_at?: string | null
+          payload?: NonNullable<Json>
+          phone_number_id?: string | null
+          processed_at?: string | null
+          processing_attempts?: number
+          processing_status?: string
+          received_at?: string
+          signature_verified?: boolean
         }
         Relationships: []
       }
@@ -2052,32 +2123,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      fail_exhausted_whatsapp_webhook_events: {
-        Args: Record<PropertyKey, never>
-        Returns: number
-      }
-      claim_whatsapp_webhook_event: {
-        Args: { p_event_id: string }
-        Returns: {
-          claim_token: string
-          event_id: string
-          payload: Json
-          phone_number_id: string | null
-          processing_attempts: number
-        }[]
-      }
-      complete_whatsapp_webhook_event: {
-        Args: { p_claim_token: string; p_event_id: string }
-        Returns: boolean
-      }
-      fail_whatsapp_webhook_event: {
-        Args: {
-          p_claim_token: string
-          p_error: string
-          p_event_id: string
-          p_retryable?: boolean
-        }
-        Returns: boolean
+      accept_gym_employee_invitation: {
+        Args: { p_token_hash: string; p_user_id: string }
+        Returns: Json
       }
       assert_gymos_feature_access: {
         Args: { p_feature: string; p_gym_id: string }
@@ -2113,7 +2161,21 @@ export type Database = {
           razorpay_subscription_id: string
         }[]
       }
+      claim_whatsapp_webhook_event: {
+        Args: { p_event_id: string }
+        Returns: {
+          claim_token: string
+          event_id: string
+          payload: Json
+          phone_number_id: string
+          processing_attempts: number
+        }[]
+      }
       complete_saas_webhook_event: {
+        Args: { p_claim_token: string; p_event_id: string }
+        Returns: boolean
+      }
+      complete_whatsapp_webhook_event: {
         Args: { p_claim_token: string; p_event_id: string }
         Returns: boolean
       }
@@ -2129,12 +2191,25 @@ export type Database = {
         Args: { p_gym_name: string }
         Returns: string
       }
+      fail_exhausted_whatsapp_webhook_events: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       fail_saas_webhook_event: {
         Args: {
           p_claim_token: string
           p_error: string
           p_event_id: string
           p_retryable: boolean
+        }
+        Returns: boolean
+      }
+      fail_whatsapp_webhook_event: {
+        Args: {
+          p_claim_token: string
+          p_error: string
+          p_event_id: string
+          p_retryable?: boolean
         }
         Returns: boolean
       }
