@@ -23,6 +23,34 @@ export async function GET() {
     );
   }
 
+  // Enforce AI access before retrieving conversations.
+  try {
+    const entitlement = await checkFeatureAccess(
+      auth.context.gymId,
+      "ai_assistant"
+    );
+
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error: "AI Assistant is unavailable under your current subscription.",
+          code: "FEATURE_NOT_AVAILABLE",
+        },
+        { status: 403 }
+      );
+    }
+  } catch (error) {
+    console.error(
+      "AI conversation entitlement verification failed:",
+      error
+    );
+
+    return NextResponse.json(
+      { error: "Unable to verify subscription access." },
+      { status: 503 }
+    );
+  }
+
   try {
     const supabase = await createClient();
 

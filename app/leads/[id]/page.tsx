@@ -428,8 +428,21 @@ const copyAIMessage = async () => {
       </h3>
 
       <p className="mt-2 text-sm text-gray-400">
-        Generate a personalized follow-up message for this lead.
-      </p>
+  Generate a personalized follow-up message for this lead.
+</p>
+
+<div className="mt-3 rounded-xl border border-blue-500/20 bg-blue-500/5 p-3">
+  <p className="text-xs leading-6 text-gray-300">
+    <span className="font-semibold text-blue-300">
+      AI data notice:
+    </span>{" "}
+    Generating a follow-up sends this lead&apos;s name, source,
+    interested plan, status, contact dates and notes to the
+    configured AI provider for processing. Avoid including
+    sensitive personal information in lead notes. Review the
+    generated message before sharing it with the lead.
+  </p>
+</div>
     </div>
 
     <button

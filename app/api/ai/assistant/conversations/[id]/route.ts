@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedGymContext } from "@/lib/ai/auth";
 import { validateSameOrigin } from "@/lib/ai/security";
 import { createClient } from "@/lib/supabase/server";
+import { checkFeatureAccess } from "@/lib/saas/entitlements";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -33,6 +34,32 @@ export async function GET(
     return NextResponse.json(
       { error: "Invalid conversation ID." },
       { status: 400 }
+    );
+  }
+    try {
+    const entitlement = await checkFeatureAccess(
+      auth.context.gymId,
+      "ai_assistant"
+    );
+
+    if (!entitlement.allowed) {
+      return NextResponse.json(
+        {
+          error: "AI Assistant is unavailable under your current subscription.",
+          code: "FEATURE_NOT_AVAILABLE",
+        },
+        { status: 403 }
+      );
+    }
+  } catch (error) {
+    console.error(
+      "AI conversation entitlement verification failed:",
+      error
+    );
+
+    return NextResponse.json(
+      { error: "Unable to verify subscription access." },
+      { status: 503 }
     );
   }
 

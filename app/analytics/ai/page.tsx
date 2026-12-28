@@ -66,9 +66,11 @@ function formatDate(date: string) {
 
 function formatFeature(feature: string) {
   const labels: Record<string, string> = {
-    business_insights: "Business Insights",
-    lead_follow_up: "Lead Follow-up",
-  };
+  business_insights: "Business Insights",
+  lead_follow_up: "Lead Follow-up",
+  gym_assistant: "AI Assistant Conversations",
+  gym_assistant_summary: "Assistant Conversation Summaries",
+};
 
   return (
     labels[feature] ||

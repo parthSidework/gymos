@@ -183,24 +183,47 @@ if (typeof leadId !== "string" || !leadId.trim()) {
 }
 
     // 6. Sanitize and limit database-sourced prompt fields.
-  const safeText = (
-    value: string | null,
-    maxLength: number
-  ): string => {
-    if (typeof value !== "string") return "";
+const safeText = (
+  value: string | null,
+  maxLength: number
+): string => {
+  if (typeof value !== "string") return "";
 
-    return value.trim().slice(0, maxLength);
-  };
+  return value.trim().slice(0, maxLength);
+};
 
-  const leadPromptData = {
-    leadName: safeText(lead.full_name, 120),
-    leadSource: safeText(lead.source, 80),
-    interestedPlan: safeText(lead.interested_plan, 120),
-    currentStatus: safeText(lead.status, 40),
-    lastContactedAt: safeText(lead.last_contacted_at, 40),
-    nextFollowUpAt: safeText(lead.next_follow_up_at, 40),
-    notes: safeText(lead.notes, 1000),
-  };
+// Remove email addresses and phone-number-like sequences from notes.
+const safeNotes = (value: string | null): string => {
+  if (typeof value !== "string") return "";
+
+  return value
+    .replace(
+      /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+      "[redacted email]"
+    )
+    .replace(
+      /(?<!\w)\+?\d(?:[\d\s().-]*\d)?(?!\w)/g,
+      (match) => {
+        const digitCount = (match.match(/\d/g) || []).length;
+
+        return digitCount >= 8 && digitCount <= 15
+          ? "[redacted phone]"
+          : match;
+      }
+    )
+    .trim()
+    .slice(0, 1000);
+};
+
+const leadPromptData = {
+  leadName: safeText(lead.full_name, 120),
+  leadSource: safeText(lead.source, 80),
+  interestedPlan: safeText(lead.interested_plan, 120),
+  currentStatus: safeText(lead.status, 40),
+  lastContactedAt: safeText(lead.last_contacted_at, 40),
+  nextFollowUpAt: safeText(lead.next_follow_up_at, 40),
+  notes: safeNotes(lead.notes),
+};
 
   // 7. Generate follow-up using the configured AI provider.
   try {
